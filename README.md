@@ -39,6 +39,57 @@ Choose a **Resource**, then an **Operation**. Only operations and input fields f
 | update_alert              | `PATCH /v1/domains/:domainId/alerts/:alertId`     |
 | verify_domain             | `POST /v1/domains/:domainId/verify`               |
 
+## Example
+
+List your monitored domains, then read the email health of the first one.
+
+1. Add the **HealthCheckEmail** node, select your credential, and choose **Resource: Domain → Operation: List Domains** with **Return All** on. The node sends `GET /v1/domains` and returns:
+
+```json
+{
+	"domains": [
+		{
+			"id": "dom_4f2a9c1e",
+			"domain": "example.com",
+			"status": "active",
+			"policyState": "none",
+			"ruaAddress": "r-7k2m9x@reports.healthcheckemail.com",
+			"verifiedAt": "2026-11-02T09:14:00.000Z",
+			"grade": { "date": "2026-11-26", "score": 82, "grade": "B" }
+		}
+	]
+}
+```
+
+2. Add a second **HealthCheckEmail** node with **Resource: Domain → Operation: Get Domain Health** and set **Domain ID** to the expression `{{ $json.domains[0].id }}`. It sends `GET /v1/domains/dom_4f2a9c1e/summary` and returns the grade with its history, counters, compliance checks, recent events and detected mail provider (trimmed here):
+
+```json
+{
+	"grade": { "date": "2026-11-26", "score": 82, "grade": "B" },
+	"counters": { "emailsProtected": 18420, "spoofingBlocked": 37 },
+	"compliance": [
+		{
+			"provider": "google",
+			"checks": { "spf": true, "dkim": true, "dmarc": true },
+			"passedAt": "2026-11-20"
+		}
+	],
+	"events": [
+		{
+			"id": 912,
+			"ts": "2026-11-25T16:40:00.000Z",
+			"type": "new_sender",
+			"severity": "warning",
+			"payload": { "source": "203.0.113.24" }
+		}
+	]
+}
+```
+
+Add an **IF** node on `{{ $json.grade.score }}` to post to Slack or open a ticket when the score drops.
+
+The package includes this workflow as [`examples/account-check.json`](examples/account-check.json). In n8n, open a new workflow, choose **Import from File** (or paste the JSON onto the canvas), then select your HealthCheckEmail credential on both nodes.
+
 ## Signed webhook trigger
 
 The **HealthCheckEmail Trigger** registers an event subscription when a workflow activates, checks the stored subscription on subsequent activations, and removes only that subscription when the workflow deactivates. It verifies the provider's HMAC signature against the original request body, checks event freshness and resource ownership, and rejects unsigned or altered payloads. Signing secrets stay in the node's workflow state and are never emitted as event data.
@@ -63,7 +114,7 @@ MIT license.
 
 The request origin and OAuth resource are the product API shown above. GET reads a resource, POST creates or runs the selected action, PATCH updates, and DELETE removes the selected owned resource. The node does not forward requests to a protocol server. Authentication, permissions and ownership are enforced before the API executes an operation.
 
-## Release checks (3.2.1)
+## Release checks (3.2.2)
 
 Resource and Operation definitions are explicit in the TypeScript node source. This minor update preserves API endpoints, credential types and operation identifiers. Every publication must pass Prettier, the official n8n node CLI linter with zero warnings, the runtime tests, and the n8n community package scanner against both TypeScript source and compiled JavaScript. GitHub Actions runs these checks before publishing with npm provenance.
 

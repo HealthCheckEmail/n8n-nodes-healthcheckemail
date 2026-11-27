@@ -1,5 +1,5 @@
 {
-	"name": "HealthCheckEmail account check",
+	"name": "HealthCheckEmail domain health check",
 	"nodes": [
 		{
 			"parameters": {},
@@ -11,13 +11,39 @@
 		},
 		{
 			"parameters": {
-				"operation": "list_domains"
+				"resource": "domains",
+				"operation": "list_domains",
+				"returnAll": true
 			},
-			"id": "account",
-			"name": "HealthCheckEmail",
+			"id": "list-domains",
+			"name": "List domains",
 			"type": "n8n-nodes-healthcheckemail.healthcheckemail",
 			"typeVersion": 1,
-			"position": [260, 0]
+			"position": [240, 0],
+			"credentials": {
+				"healthcheckemailOAuth2Api": {
+					"id": "",
+					"name": "HealthCheckEmail account"
+				}
+			}
+		},
+		{
+			"parameters": {
+				"resource": "domains",
+				"operation": "get_domain_health",
+				"get_domain_health__domainId": "={{ $json.domains[0].id }}"
+			},
+			"id": "get-domain-health",
+			"name": "Get domain health",
+			"type": "n8n-nodes-healthcheckemail.healthcheckemail",
+			"typeVersion": 1,
+			"position": [480, 0],
+			"credentials": {
+				"healthcheckemailOAuth2Api": {
+					"id": "",
+					"name": "HealthCheckEmail account"
+				}
+			}
 		}
 	],
 	"connections": {
@@ -25,7 +51,18 @@
 			"main": [
 				[
 					{
-						"node": "HealthCheckEmail",
+						"node": "List domains",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"List domains": {
+			"main": [
+				[
+					{
+						"node": "Get domain health",
 						"type": "main",
 						"index": 0
 					}
